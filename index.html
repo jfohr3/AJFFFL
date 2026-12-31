@@ -1,0 +1,476 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AJF Family FFL - Championship Game</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&amp;family=Oswald:wght@500;700&amp;display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef2ee;--card:#fff;--ink:#12261c;--mute:#5b6f64;--turf:#1f6b45;--line:#cfdad2}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0f1c15;--card:#172a20;--ink:#e8f1eb;--mute:#93a89b;--turf:#5cc48d;--line:#2b4336}}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 system-ui,sans-serif}
+main{max-width:1100px;margin:auto;padding:20px}
+h1{font:700 2rem "Arial Narrow",system-ui,sans-serif;margin:0}
+#status{color:var(--mute);margin:4px 0 16px}
+section,details{background:var(--card);border-top:4px solid var(--turf);padding:12px;margin-bottom:16px;overflow-x:auto}
+h2{display:flex;justify-content:space-between;margin:0 0 8px;font-size:1.25rem}
+table{width:100%;border-collapse:collapse}
+td{padding:7px 4px;border-top:1px solid var(--line)}
+td{font-variant-numeric:tabular-nums}
+.score{text-align:right;vertical-align:top;font-weight:700}
+.line{display:flex;gap:8px;padding-left:12px}
+.loss{color:#c0392b}
+@media(prefers-color-scheme:dark){.loss{color:#ff8a7a}}
+small{display:block;color:var(--mute)}
+textarea,input{box-sizing:border-box;width:100%;background:var(--bg);color:var(--ink);border:1px solid var(--line);padding:6px;font:inherit}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px;margin:10px 0}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;align-items:start}
+.two>*{min-width:0}
+.bench{opacity:.6}
+.match{table-layout:fixed;min-width:640px}
+.match td{vertical-align:top}
+.match th{font-size:1.15rem;padding:4px}
+.match .name{text-align:left}
+.match .score{width:5.5em;text-align:right}
+.match .pos{width:4.4em;text-align:left;font-weight:700;font-size:.85rem}
+.match tr>:nth-child(4){border-left:3px solid var(--turf);padding-left:12px}
+button{background:var(--turf);color:var(--bg);border:0;padding:9px 16px;font:inherit;font-weight:700;cursor:pointer}
+
+:root{color-scheme:dark;--bg:#062516;--card:#0d3521;--ink:#f4efe1;--mute:#b3cbbb;--turf:#d4af37;--line:#2f6145}
+body{background:linear-gradient(180deg,#021208 0%,#021208 80%,#0b3d22 90%,#2f8a52 100%) fixed,var(--bg);min-height:100vh}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+h1{font:900 clamp(1.25rem,4vw,2.5rem) Cinzel,Georgia,serif;letter-spacing:.04em;color:#f1d577}
+header svg{width:clamp(70px,14vw,120px);flex:none}
+section,details{border:1px solid var(--turf);border-top-width:4px;border-radius:10px;box-shadow:0 10px 30px #0007}
+button{background:#d4af37;color:#0a1128;border-radius:6px}
+.loss{color:#ff8a7a}
+.bug{display:grid;grid-template-columns:1fr auto auto auto 1fr;align-items:stretch;margin-bottom:12px;border:2px solid #d4af37;border-radius:12px;overflow:hidden;background:#05080f;font-family:Oswald,"Arial Narrow",sans-serif;text-transform:uppercase}
+.bug div{display:flex;align-items:center;justify-content:center;padding:10px;min-width:0;overflow-wrap:anywhere;text-align:center}
+.bug .tm{font-size:clamp(1.1rem,3.8vw,2.1rem);font-weight:700;background:linear-gradient(#1f4fa8,#0d2455);color:#fff}
+.bug .tm.b{background:linear-gradient(#a82a35,#551018)}
+.bug .pts{font-size:clamp(1.5rem,5vw,2.8rem);font-weight:700;background:#f4efe1;color:#0a1128;font-variant-numeric:tabular-nums}
+.bug .pts.lead{background:#f1d577}
+.bug .mid{flex-direction:column;font-size:.8rem;color:#f1d577}
+.matrix{display:grid;grid-template-columns:auto auto auto;justify-content:start;margin:4px 0;font-size:.72rem;border-top:1px solid var(--line);border-left:1px solid var(--line);width:max-content;max-width:100%}
+.matrix span{padding:1px 6px;border-right:1px solid var(--line);border-bottom:1px solid var(--line)}
+.matrix span:not(:nth-child(3n+1)){text-align:right}
+.meta{color:#f1d577;font-size:.75rem;margin-left:4px}
+.toggle{width:100%;text-align:left}
+.fold{display:inline-block;margin-right:5px;vertical-align:middle;padding:0;width:14px;height:14px;line-height:12px;font-size:14px;background:none;color:#ffd83d}
+.closed .matrix,.closed small:not(.upcoming){display:none}
+@media(max-width:600px){
+main{padding:8px}
+header{gap:4px}
+header svg{width:44px}
+h1{font-size:1.1rem}
+section{padding:4px}
+.bug{grid-template-columns:1fr 1fr}
+.bug .tm{grid-row:1;grid-column:1;font-size:1rem}
+.bug .tm.b{grid-column:2}
+.bug .pts{grid-row:2;grid-column:1;font-size:1.6rem}
+.bug .mid+.pts{grid-column:2}
+.bug .mid{display:none}
+.match{min-width:0;font-size:.75rem}
+.match td{padding:6px 2px;overflow-wrap:anywhere}
+.match col:nth-child(3n+1){width:2.7em!important}
+.match col:nth-child(3n){width:3.4em!important}
+.match tr>:nth-child(4){padding-left:4px}
+.match .pos{font-size:.65rem}
+.fold{display:block;width:22px;height:22px;font-size:20px;line-height:20px;margin:0 0 2px}
+.meta{display:block;margin:0;font-size:.65rem}
+.matrix{grid-template-columns:minmax(0,1fr) auto auto;width:100%;font-size:.6rem}
+.matrix span{padding:1px 2px}
+textarea,input{font-size:16px}
+}
+.match td.score{font-size:1.6rem;overflow-wrap:normal}
+@media(max-width:600px){.match td.score{font-size:1.1rem}.match col:nth-child(3n){width:4.2em!important}}
+header svg{width:clamp(55px,10vw,90px)}
+.match tr>td:nth-child(3){padding-right:18px}
+.match col:nth-child(3){width:6.5em!important}
+@media(max-width:600px){header svg{width:36px}.match tr>td:nth-child(3){padding-right:7px}.match col:nth-child(3){width:4.6em!important}}
+.match td.who>b{font-size:1.2rem}
+.match .meta{font-size:.95rem}
+.match td.pos{font-size:1.05rem}
+@media(max-width:600px){.match td.who>b{font-size:.9rem}.match .meta{font-size:.75rem}.match td.pos{font-size:.75rem}}
+.match td.who{padding-left:14px}
+.match col:nth-child(3n+1){width:5.2em!important}
+@media(max-width:600px){.match td.who{padding-left:7px}.match col:nth-child(3n+1){width:2.9em!important}}
+</style>
+</head>
+<body>
+<main>
+<header><svg viewBox="0 0 100 110" role="img" aria-label="Cartoon trophy" stroke="#5a3d00" stroke-width="3" stroke-linejoin="round">
+<path d="M26 20H8c0 24 10 33 27 34M74 20h18c0 24-10 33-27 34" fill="none" stroke="#e7bd3b" stroke-width="7"></path>
+<path d="M24 10h52v28c0 22-12 34-26 34S24 60 24 38z" fill="#f7cf4a"></path>
+<path d="M43 71h14l3 18H40zM30 89h40v15H30z" fill="#d9a520"></path>
+<circle cx="41" cy="33" r="3" fill="#3b2800"></circle><circle cx="59" cy="33" r="3" fill="#3b2800"></circle>
+<path d="M40 44q10 11 20 0" fill="none"></path><path d="M31 17v22" stroke="#fff3b0" stroke-width="5"></path></svg><div style="flex:1;text-align:center;min-width:0"><h1>AJF Family FFL - Championship Game</h1><p id="status">Loading… If this message never changes, your phone is only previewing the file. Ask for the web link instead.</p></div>
+<svg viewBox="0 0 100 110" role="img" aria-label="Cartoon trophy" stroke="#5a3d00" stroke-width="3" stroke-linejoin="round">
+<path d="M26 20H8c0 24 10 33 27 34M74 20h18c0 24-10 33-27 34" fill="none" stroke="#e7bd3b" stroke-width="7"></path>
+<path d="M24 10h52v28c0 22-12 34-26 34S24 60 24 38z" fill="#f7cf4a"></path>
+<path d="M43 71h14l3 18H40zM30 89h40v15H30z" fill="#d9a520"></path>
+<circle cx="41" cy="33" r="3" fill="#3b2800"></circle><circle cx="59" cy="33" r="3" fill="#3b2800"></circle>
+<path d="M40 44q10 11 20 0" fill="none"></path><path d="M31 17v22" stroke="#fff3b0" stroke-width="5"></path></svg></header>
+<div id="board"></div>
+<details>
+<summary>Players and scoring</summary>
+<p>The first line is the fantasy team name, then one player per line. Enter a defense as DST (PIT). Put players under a line reading Bench to show them without counting them. Add an NFL team if two players share a name, such as Josh Allen (BUF).</p>
+<div class="two"><label>Team 1<textarea id="teamA" rows="18"></textarea></label><label>Team 2<textarea id="teamB" rows="18"></textarea></label></div>
+<div class="grid" id="rules"></div>
+<div class="grid">
+<label>Starting positions, in roster order<input id="slots"></label>
+<label>NFL week (blank = current)<input id="week" type="number" min="1" max="18"></label>
+</div>
+<button id="save">Save and update scores</button>
+<button id="share">Download a copy to share</button>
+</details>
+</main>
+<script>
+// Untouched copy of the page, taken before anything is filled in
+const SOURCE='<!doctype html>\n'+document.documentElement.outerHTML;
+const DEFAULTS=/*DEFAULTS*/{"teamA":"Love Me 2X - Jeff\nJordan Love\nSean Tucker\nChristian McCaffrey\nCeeDee Lamb\nMatthew Golden\nTyler Warren\nJeremiyah Love\nDST (SF)\nBrandon Aubrey\nBench\nBench player","teamB":"S-Bubba's - Paul\nJosh Allen\nSean Tucker\nKenneth Walker III\nZay Flowers\nJameson Williams\nIsaiah Likely\nJosh Jacobs\nDST (MIN)\nMatt Gay\nBench\nBench player","week":"","slots":"QB, RB, RB, WR, WR, TE, FLEX, D/ST, K","pts2":{"passing.passingYards":1,"passing.passingTouchdowns":4,"passing.interceptions":-2,"two.pass":2,"rushing.rushingYards":0.1,"rushing.rushingTouchdowns":6,"two.rush":2,"receiving.receivingYards":0.1,"receiving.receptions":4,"receiving.receivingTouchdowns":6,"two.catch":2,"fumbles.fumblesLost":-2,"misc.fumbleTD":6,"kickReturns.kickReturnTouchdowns":6,"puntReturns.puntReturnTouchdowns":6,"kicking.extraPointsMade":1,"fg.short":3,"fg.mid":4,"fg.long":5,"fg.missed":-1,"dst.sacks":1,"dst.interceptions":2,"dst.fumbles":2,"dst.blocks":2,"dst.safeties":2,"dst.touchdowns":6,"dst.pointsAllowed":1,"dst.yardsAllowed":1},"stamp":1798753614273}/*END*/;
+const STORE='ff'+(DEFAULTS?.stamp||'');
+const API='https://site.api.espn.com/apis/site/v2/sports/football/nfl/';
+// [ESPN stat, label, default points]
+// [stat, label, points, per] : points are awarded for each full "per" units
+const RULES=[
+['passing.passingYards','Passing yards',1,25],
+['passing.passingTouchdowns','Passing TD',4],
+['passing.interceptions','Interception thrown',-2],
+['two.pass','2-pt pass',2],
+['rushing.rushingYards','Rushing yards',0.1],
+['rushing.rushingTouchdowns','Rushing TD',6],
+['two.rush','2-pt run',2],
+['receiving.receivingYards','Receiving yards',0.1],
+['receiving.receptions','Receptions (per 5)',4,5],
+['receiving.receivingTouchdowns','Receiving TD',6],
+['two.catch','2-pt catch',2],
+['fumbles.fumblesLost','Fumble lost',-2],
+['misc.fumbleTD','Fumble recovery TD',6],
+['kickReturns.kickReturnTouchdowns','Kick return TD',6],
+['puntReturns.puntReturnTouchdowns','Punt return TD',6],
+['kicking.extraPointsMade','Extra point made',1],
+['fg.short','FG 0-39',3],
+['fg.mid','FG 40-49',4],
+['fg.long','FG 50+',5],
+['fg.missed','FG missed',-1],
+['dst.sacks','Defense sack',1],
+['dst.interceptions','Defense interception',2],
+['dst.fumbles','Defense fumble recovery',2],
+['dst.blocks','Blocked kick',2],
+['dst.safeties','Safety',2],
+['dst.touchdowns','Defense or return TD',6],
+['dst.pointsAllowed','Points-allowed tier (multiplier)',1],
+['dst.yardsAllowed','Yards-allowed tier (multiplier)',1]];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const norm=s=>s.toLowerCase().replace(/\b(jr|sr|ii|iii|iv|v)\b\.?/g,'').replace(/[^a-z]/g,'');
+
+let saved={};
+try{saved=JSON.parse(localStorage.getItem(STORE))||DEFAULTS||{}}catch(e){saved=DEFAULTS||{}}
+const sample=name=>`${name}\nQB name\nRB name\nRB name\nWR name\nWR name\nTE name\nFlex name\nK name\nDST (PIT)\nBench\nBench player`;
+$('teamA').value=saved.teamA??sample('Team 1');
+$('teamB').value=saved.teamB??sample('Team 2');
+$('week').value=saved.week??'';
+$('slots').value=saved.slots??'QB, RB, RB, WR, WR, TE, FLEX, K, D/ST';
+$('rules').innerHTML=RULES.map(([k,label,d])=>`<label>${label}<input type="number" step="0.01" data-k="${k}" value="${saved.pts2?.[k]??d}"></label>`).join('');
+
+function settings(){
+  const pts={};
+  document.querySelectorAll('[data-k]').forEach(i=>pts[i.dataset.k]=Number(i.value)||0);
+  return{teamA:$('teamA').value,teamB:$('teamB').value,week:$('week').value,slots:$('slots').value,pts2:pts};
+}
+let cfg=settings(),busy=false,again=false;
+const finals={};
+
+async function get(url){
+  const r=await fetch(url,{cache:'no-store'});
+  if(!r.ok)throw new Error('ESPN returned '+r.status);
+  return r.json();
+}
+
+function addGame(players,summary,label,scores){
+  const start=players.length;
+  for(const side of summary.boxscore?.players||[]){
+    const team=side.team.abbreviation;
+    const mine={};
+    for(const cat of side.statistics||[]){
+      for(const a of cat.athletes||[]){
+        const p=mine[a.athlete.id]??={name:a.athlete.displayName,team,label,stats:{}};
+        cat.keys.forEach((key,i)=>{
+          // "2/3" style stats: the first number is the made count
+          const value=parseFloat(a.stats[i])||0;
+          p.stats[cat.name+'.'+key.split('/')[0]]=value;
+          if(key==='fieldGoalsMade/fieldGoalAttempts')p.stats['kicking.fieldGoalAttempts']=parseFloat(String(a.stats[i]).split('/')[1])||0;
+        });
+      }
+    }
+    players.push(...Object.values(mine));
+
+    // Team defense, built from its own stats and the opponent's turnovers
+    const sum=(s,key)=>Object.entries(s).reduce((t,[,p])=>t+(p.stats[key]||0),0);
+    const other=summary.boxscore.players.find(o=>o.team.abbreviation!==team);
+    const lost=(cat,key)=>{
+      const c=other?.statistics.find(x=>x.name===cat);
+      const i=c?c.keys.indexOf(key):-1;
+      return i<0?0:c.athletes.reduce((t,a)=>t+(parseFloat(a.stats[i])||0),0);
+    };
+    const allowed=Object.entries(scores).find(([abbr])=>abbr!==team)?.[1]||0;
+    const bonus=allowed===0?5:allowed<7?4:allowed<14?3:allowed<18?1:allowed<28?0:allowed<35?-1:allowed<46?-3:-5;
+    const yardStat=summary.boxscore.teams?.find(t=>t.team.abbreviation!==team)?.statistics.find(x=>x.name==='totalYards');
+    const yards=parseFloat(yardStat?.displayValue);
+    const yardBonus=isNaN(yards)?0:yards<100?5:yards<200?3:yards<300?2:yards<350?0:yards<400?-1:yards<450?-3:yards<500?-5:yards<550?-6:-7;
+    players.push({name:'DST',team,label:`${label}, ${allowed} pts and ${isNaN(yards)?'?':yards} yds allowed`,stats:{
+      'dst.sacks':sum(mine,'defensive.sacks'),
+      'dst.interceptions':lost('passing','interceptions'),
+      'dst.fumbles':lost('fumbles','fumblesLost'),
+      'dst.touchdowns':sum(mine,'defensive.defensiveTouchdowns')+sum(mine,'kickReturns.kickReturnTouchdowns')+sum(mine,'puntReturns.puntReturnTouchdowns'),
+      'dst.pointsAllowed':bonus,
+      'info.pointsAllowed':allowed,
+      'info.yardsAllowed':isNaN(yards)?'?':yards,
+      'dst.yardsAllowed':yardBonus,
+      ...specials(summary,team)}});
+  }
+  addPlays(players.slice(start),summary);
+}
+
+// Blocked kicks and safeties come from the play-by-play
+function specials(summary,team){
+  const plays=new Map();
+  for(const d of [...(summary.drives?.previous||[]),summary.drives?.current].filter(Boolean)){
+    for(const p of d.plays||[]){
+      const text=`${p.type?.text} ${p.text}`;
+      if(/blocked (punt|field goal|fg|kick|pat)|(punt|field goal|extra point|kick) (is )?blocked/i.test(text)
+        &&!/no play|nullified/i.test(text)&&d.team?.abbreviation!==team)plays.set(p.id,p);
+    }
+  }
+  const safeties=(summary.scoringPlays||[]).filter(p=>p.team?.abbreviation===team&&/safety/i.test(p.type?.text)).length;
+  return{'dst.blocks':plays.size,'dst.safeties':safeties};
+}
+
+// FG distances, 2-pt conversions and fumble TDs come from the scoring summary
+function addPlays(list,summary){
+  const credit=(name,key)=>{
+    const p=list.find(x=>norm(x.name)===norm(name||''));
+    if(p)p.stats[key]=(p.stats[key]||0)+1;
+  };
+  for(const play of summary.scoringPlays||[]){
+    const text=play.text||'';
+    const fg=text.match(/^(.+?) (\d+) (?:Yd|Yard) Field Goal/i);
+    if(fg)credit(fg[1],+fg[2]>=50?'fg.long':+fg[2]>=40?'fg.mid':'fg.short');
+    const two=text.match(/\(([^()]+?) (?:pass to ([^()]+?)|run) for (?:a )?two-point conversion\)/i);
+    if(two){
+      if(two[2]){credit(two[1],'two.pass');credit(two[2],'two.catch')}
+      else credit(two[1],'two.rush');
+    }
+    const fum=text.match(/^(.+?) \d+ (?:Yd|Yard) Fumble Recovery/i);
+    if(fum)credit(fum[1],'misc.fumbleTD');
+  }
+  for(const p of list){
+    const tries=p.stats['kicking.fieldGoalAttempts'];
+    if(tries!==undefined)p.stats['fg.missed']=tries-(p.stats['kicking.fieldGoalsMade']||0);
+  }
+}
+
+let dir,benchOpen=true;
+try{benchOpen=localStorage.getItem('ffBench')!=='closed'}catch(e){}
+const nextCache={},nextText={};
+let lastData=[[],{}];
+const openRows=new Set();
+
+function parse(line){
+  const m=line.match(/^(.*?)(?:\s*\(([A-Za-z]+)\))?$/);
+  return{name:m[1],nfl:m[2]?.toUpperCase()};
+}
+function find(name,nfl){
+  const hits=(dir?.[norm(name)]||[]).filter(p=>!nfl||p.team===nfl);
+  return hits.length===1?hits[0]:null;
+}
+
+// Rosters give each player's NFL team and position. Teams that fail are retried next refresh.
+const loaded=new Set();
+let rosterProblem='';
+async function loadDirectory(board){
+  const teams={};
+  for(const ev of board.events)for(const c of ev.competitions[0].competitors)teams[c.team.abbreviation]=c.team.id;
+  if(Object.keys(teams).length<32){
+    try{
+      for(const {team} of (await get(API+'teams')).sports[0].leagues[0].teams)teams[team.abbreviation]=team.id;
+    }catch(e){rosterProblem=e.message}
+  }
+  dir??={};
+  const todo=Object.entries(teams).filter(([abbr])=>!loaded.has(abbr));
+  for(let i=0;i<todo.length;i+=8){
+    await Promise.all(todo.slice(i,i+8).map(async([abbr,id])=>{
+      for(const url of [`${API}teams/${id}/roster`,`${API}teams/${id}?enable=roster`]){
+        try{
+          const r=await get(url);
+          const list=(r.athletes||r.team?.athletes||[]).flatMap(g=>g.items||[g]);
+          if(!list.length)continue;
+          for(const a of list)(dir[norm(a.displayName||a.fullName)]??=[]).push({team:abbr,pos:a.position?.abbreviation});
+          loaded.add(abbr);
+          return;
+        }catch(e){rosterProblem=e.message}
+      }
+    }));
+  }
+  return Object.keys(teams).length-loaded.size;
+}
+
+function describe(team,opponent,home,date,timeSet){
+  const opts={weekday:'short',month:'short',day:'numeric'};
+  if(timeSet)Object.assign(opts,{hour:'numeric',minute:'2-digit',timeZoneName:'short'});
+  nextText[team]=`Next: ${home?'vs':'at'} ${opponent}, ${new Date(date).toLocaleString([],opts)}${timeSet?'':' (time TBD)'}`;
+  nextCache[team]=date;
+}
+
+async function nextGame(team){
+  if(Date.parse(nextCache[team])>Date.now())return;
+  try{
+    const sch=await get(API+'teams/'+team.toLowerCase()+'/schedule');
+    const ev=sch.events.find(e=>Date.parse(e.date)>Date.now());
+    if(!ev){nextText[team]='No upcoming game listed';return}
+    const c=ev.competitions[0].competitors;
+    const me=c.find(x=>x.team.abbreviation===team),op=c.find(x=>x!==me);
+    describe(team,op.team.abbreviation,me.homeAway==='home',ev.date,ev.timeValid!==false);
+  }catch(e){}
+}
+
+async function lookup(board){
+  // Upcoming games in the week on screen need no extra request
+  for(const ev of board.events){
+    if(ev.status.type.state!=='pre'||Date.parse(ev.date)<=Date.now())continue;
+    const comp=ev.competitions[0],c=comp.competitors;
+    c.forEach((me,i)=>describe(me.team.abbreviation,c[1-i].team.abbreviation,me.homeAway==='home',ev.date,comp.timeValid!==false));
+  }
+  const missing=await loadDirectory(board);
+  const teams=new Set();
+  for(const text of [cfg.teamA,cfg.teamB])for(const line of text.split('\n').slice(1)){
+    const {name,nfl}=parse(line.trim());
+    const t=nfl||find(name)?.team;
+    if(t)teams.add(t);
+  }
+  await Promise.all([...teams].map(nextGame));
+  return missing;
+}
+
+async function refresh(){
+  if(busy){again=true;return}
+  busy=true;
+  try{
+    const q=cfg.week?`?seasontype=2&week=${encodeURIComponent(cfg.week)}`:'';
+    const board=await get(API+'scoreboard'+q);
+    const players=[],games={};
+    let failed=0;
+    await Promise.all(board.events.map(async ev=>{
+      const comp=ev.competitions[0];
+      const state=ev.status.type.state;
+      const score=comp.competitors.map(c=>`${c.team.abbreviation} ${c.score}`).join(', ');
+      const label=state==='pre'?ev.status.type.shortDetail:`${score} (${ev.status.type.shortDetail})`;
+      comp.competitors.forEach(c=>games[c.team.abbreviation]=label);
+      if(state==='pre')return;
+      try{
+        const s=finals[ev.id]||await get(API+'summary?event='+ev.id);
+        // Cache once final for 30+ minutes so late stat fixes are picked up
+        if(state==='post'&&Date.now()-Date.parse(ev.date)>5*36e5)finals[ev.id]=s;
+        addGame(players,s,label,Object.fromEntries(comp.competitors.map(c=>[c.team.abbreviation,Number(c.score)])));
+      }catch(e){failed++}
+    }));
+    $('status').dataset.week=board.week.number;
+    const missing=await lookup(board);
+    render(players,games);
+    $('status').textContent=`Week ${board.week.number}. Updated ${new Date().toLocaleTimeString()}. Refreshes every minute.`+(failed?` ${failed} game(s) failed to load, so totals may be low.`:'')+(missing?` Player teams missing for ${missing} NFL teams (${rosterProblem||'empty roster data'}).`:'');
+  }catch(e){
+    $('status').textContent=`Couldn't reach ESPN (${e.message}). Showing the last scores; retrying in a minute.`;
+  }
+  busy=false;
+  if(again){again=false;refresh()}
+}
+
+function render(players,games){
+  lastData=[players,games];
+  const teams=[];
+  for(const [i,text] of [cfg.teamA,cfg.teamB].entries()){
+  const [name=`Team ${i+1}`,...lines]=text.split('\n').map(l=>l.trim()).filter(Boolean);
+  const t={name:name.replace(/^#\s*/,''),rows:[],reserves:[],total:0,benchTotal:0};
+  teams.push(t);
+  let bench=false;
+  for(const line of lines){
+    if(/^bench:?$/i.test(line)){bench=true;continue}
+    const {name,nfl}=parse(line);
+    const info=find(name,nfl);
+    const want=nfl||info?.team;
+    const hits=players.filter(p=>norm(p.name)===norm(name)&&(!want||p.team===want));
+    let points=0,note='',rows='',team=want;
+    if(hits.length===1){
+      const p=hits[0];team=p.team;note=p.label;
+      for(const [k,label,,per] of RULES){
+        const v=p.stats[k]||0;
+        const tier=k==='dst.pointsAllowed'||k==='dst.yardsAllowed';
+        if(!v&&!(tier&&p.name==='DST'))continue;
+        const earned=(per?Math.trunc(v/per):v)*cfg.pts2[k];
+        points+=earned;
+        const what=k==='dst.pointsAllowed'?'Pts allowed':k==='dst.yardsAllowed'?'Yds allowed':label.replace(' (per 5)','');
+        const qty=k==='dst.pointsAllowed'?p.stats['info.pointsAllowed']:k==='dst.yardsAllowed'?p.stats['info.yardsAllowed']:v;
+        const cls=earned<0?' class="loss"':'';
+        rows+=`<span${cls}>${esc(what)}</span><span${cls}>${esc(qty??'')}</span><span${cls}>${earned>0?'+':''}${earned.toFixed(1)}</span>`;
+      }
+      if(rows)rows=`<div class="matrix">${rows}</div>`;
+    }else if(hits.length>1){
+      note='Several players match. Add the NFL team in parentheses.';
+    }else{
+      note=(team&&nextText[team])||(team?'Next game time unavailable':'No stats yet. Check the spelling or add the NFL team in parentheses.');
+    }
+    if(bench)t.benchTotal+=points;else t.total+=points;
+    const side=bench?' bench':'';
+    const pos=bench?'BE':(cfg.slots.split(',')[t.rows.length]||'').trim();
+    (bench?t.reserves:t.rows).push(`<td class="pos${side}">${esc(pos)}</td><td class="who${side}"><b>${esc(name)}</b><span class="meta">${esc([team,info?.pos||(name==='DST'?'D/ST':'')].filter(Boolean).join(' · '))}</span>${rows}<small class="${hits.length?'':'upcoming'}">${esc(note)}</small></td><td class="score${side}">${points.toFixed(1)}</td>`);
+  }
+  }
+  // One table for both teams, so matching players share a row and its height
+  const [x,y]=teams;
+  const pair=key=>Array.from({length:Math.max(x[key].length,y[key].length)},(_,i)=>{
+    const id=key+i,closed=!openRows.has(id);
+    const button=`<button class="fold" data-row="${id}" aria-expanded="${!closed}" title="${closed?'Show':'Hide'} point details">${closed?'+':'−'}</button>`;
+    const left=(x[key][i]||'<td class="pos"></td><td></td><td></td>').replace(/<td class="pos[^"]*">/,m=>m+button);
+    const right=(y[key][i]||'<td></td><td></td><td></td>').replace(/<td class="pos[^"]*">/,m=>m+button);
+    return`<tr class="${closed?'closed':''}">${left}${right}</tr>`;
+  }).join('');
+  const lead=(p,q)=>p.total>q.total?' lead':'';
+  const bug=`<div class="bug"><div class="tm">${esc(x.name)}</div><div class="pts${lead(x,y)}">${x.total.toFixed(1)}</div><div class="mid"><span>Week ${esc($('status').dataset.week||cfg.week||'')}</span><span>vs</span></div><div class="pts${lead(y,x)}">${y.total.toFixed(1)}</div><div class="tm b">${esc(y.name)}</div></div>`;
+  const cols='<col style="width:4.4em"><col><col style="width:5.5em">';
+  const cell=t=>`<td class="pos">BE</td><td>Bench total</td><td class="score">${t.benchTotal.toFixed(1)}</td>`;
+  const reserves=pair('reserves');
+  const benchRows=reserves?`<tr><th colspan="6"><button class="toggle" id="benchBtn" aria-expanded="${benchOpen}">${benchOpen?'▾ Hide':'▸ Show'} bench</button></th></tr>${benchOpen?reserves:`<tr>${cell(x)}${cell(y)}</tr>`}`:'';
+  $('board').innerHTML=`${bug}<section><table class="match"><colgroup>${cols}${cols}</colgroup>${pair('rows')}${benchRows}</table></section>`;
+  $('board').onclick=e=>{
+    const id=e.target.dataset?.row;
+    if(!id)return;
+    openRows.has(id)?openRows.delete(id):openRows.add(id);
+    render(...lastData);
+  };
+  if(reserves)$('benchBtn').onclick=()=>{
+    benchOpen=!benchOpen;
+    try{localStorage.setItem('ffBench',benchOpen?'open':'closed')}catch(e){}
+    render(...lastData);
+  };
+}
+
+$('share').onclick=()=>{
+  const data=JSON.stringify({...settings(),stamp:Date.now()}).replace(/</g,'\\u003c');
+  const html=SOURCE.replace(/\/\*DEFAULTS\*\/[\s\S]*?\/\*END\*\//,()=>'/*DEFAULTS*/'+data+'/*END*/');
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([html],{type:'text/html'}));
+  a.download='AJF-championship-scores.html';
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+};
+$('save').onclick=()=>{
+  document.querySelector('details').open=false;
+  window.scrollTo({top:0,behavior:'smooth'});
+  cfg=settings();
+  try{localStorage.setItem(STORE,JSON.stringify(cfg))}catch(e){}
+  refresh();
+};
+refresh();
+setInterval(refresh,60000);
+</script></body></html>
