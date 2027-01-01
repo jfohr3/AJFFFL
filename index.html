@@ -56,7 +56,7 @@ button{background:#d4af37;color:#0a1128;border-radius:6px}
 .meta{color:#f1d577;font-size:.75rem;margin-left:4px}
 .toggle{width:100%;text-align:left}
 .fold{display:inline-block;margin-right:5px;vertical-align:middle;padding:0;width:14px;height:14px;line-height:12px;font-size:14px;background:none;color:#ffd83d}
-.closed .matrix,.closed small:not(.upcoming){display:none}
+.closed .matrix{display:none}
 @media(max-width:600px){
 main{padding:8px}
 header{gap:4px}
@@ -94,6 +94,14 @@ header svg{width:clamp(55px,10vw,90px)}
 .match td.who{padding-left:14px}
 .match col:nth-child(3n+1){width:5.2em!important}
 @media(max-width:600px){.match td.who{padding-left:7px}.match col:nth-child(3n+1){width:2.9em!important}}
+.progress{display:grid;grid-template-columns:1fr 1fr;margin:-6px 0 12px;background:#05080f;border:1px solid #d4af37;border-radius:8px;font:500 .9rem Oswald,"Arial Narrow",sans-serif;text-transform:uppercase}
+.progress div{display:flex;flex-wrap:wrap;justify-content:center;gap:2px 14px;padding:5px}
+.progress div+div{border-left:2px solid #d4af37}
+.progress b{color:#ffd83d;font-size:1.15em}
+@media(max-width:600px){.progress{font-size:.7rem}.progress div{gap:2px 8px}}
+@media(max-width:600px){.match col:nth-child(3n+1){width:2.8em!important}.match td.pos{font-size:.65rem;overflow-wrap:normal}.match td.who{padding-left:3px}}
+.inj{display:inline-block;background:#b3261e;color:#fff;border-radius:4px;padding:0 5px;margin-left:4px;font-size:.7rem;font-weight:700;text-transform:uppercase;vertical-align:middle}
+@media(max-width:600px){.inj{font-size:.55rem;padding:0 3px;margin-left:0}}
 </style>
 </head>
 <body>
@@ -111,6 +119,8 @@ header svg{width:clamp(55px,10vw,90px)}
 <circle cx="41" cy="33" r="3" fill="#3b2800"></circle><circle cx="59" cy="33" r="3" fill="#3b2800"></circle>
 <path d="M40 44q10 11 20 0" fill="none"></path><path d="M31 17v22" stroke="#fff3b0" stroke-width="5"></path></svg></header>
 <div id="board"></div>
+<p style="display:flex;align-items:center;justify-content:center;gap:10px;margin:0 0 16px;font:700 1.5rem Oswald,'Arial Narrow',sans-serif;color:#ffd83d">1-2-3 Packers!
+<svg viewBox="0 0 100 64" width="64" role="img" aria-label="Ice cream sandwich"><g stroke="#1d0e05" stroke-width="2"><rect x="6" y="6" width="88" height="17" rx="5" fill="#4a2712"/><rect x="9" y="23" width="82" height="19" rx="6" fill="#fff4d6"/><rect x="6" y="42" width="88" height="17" rx="5" fill="#4a2712"/></g><g fill="#1d0e05"><circle cx="22" cy="14" r="2"/><circle cx="40" cy="14" r="2"/><circle cx="58" cy="14" r="2"/><circle cx="76" cy="14" r="2"/><circle cx="22" cy="51" r="2"/><circle cx="40" cy="51" r="2"/><circle cx="58" cy="51" r="2"/><circle cx="76" cy="51" r="2"/></g></svg></p>
 <details>
 <summary>Players and scoring</summary>
 <p>The first line is the fantasy team name, then one player per line. Enter a defense as DST (PIT). Put players under a line reading Bench to show them without counting them. Add an NFL team if two players share a name, such as Josh Allen (BUF).</p>
@@ -276,6 +286,7 @@ try{benchOpen=localStorage.getItem('ffBench')!=='closed'}catch(e){}
 const nextCache={},nextText={};
 let lastData=[[],{}];
 const openRows=new Set();
+let teamState={}; // NFL team -> pre, in or post for the week shown
 
 function parse(line){
   const m=line.match(/^(.*?)(?:\s*\(([A-Za-z]+)\))?$/);
@@ -306,7 +317,7 @@ async function loadDirectory(board){
           const r=await get(url);
           const list=(r.athletes||r.team?.athletes||[]).flatMap(g=>g.items||[g]);
           if(!list.length)continue;
-          for(const a of list)(dir[norm(a.displayName||a.fullName)]??=[]).push({team:abbr,pos:a.position?.abbreviation});
+          for(const a of list)(dir[norm(a.displayName||a.fullName)]??=[]).push({team:abbr,pos:a.position?.abbreviation,injury:a.injuries?.[0]?.status});
           loaded.add(abbr);
           return;
         }catch(e){rosterProblem=e.message}
@@ -335,7 +346,25 @@ async function nextGame(team){
   }catch(e){}
 }
 
+// League injury report, refreshed every 5 minutes; roster data is the backup
+let injuries=null,injuriesAt=0;
+async function loadInjuries(){
+  if(Date.now()-injuriesAt<3e5)return;
+  try{
+    const out={};
+    for(const t of (await get(API+'injuries')).injuries)
+      for(const i of t.injuries)(out[norm(i.athlete.displayName)]??=[]).push({team:i.athlete.team?.abbreviation,status:i.status});
+    injuries=out;injuriesAt=Date.now();
+  }catch(e){}
+}
+function injuryFor(name,team,info){
+  const hit=injuries?.[norm(name)]?.find(i=>!i.team||!team||i.team===team);
+  const status=injuries?hit?.status:info?.injury;
+  return status&&!/^(active|healthy)$/i.test(status)?status:'';
+}
+
 async function lookup(board){
+  await loadInjuries();
   // Upcoming games in the week on screen need no extra request
   for(const ev of board.events){
     if(ev.status.type.state!=='pre'||Date.parse(ev.date)<=Date.now())continue;
@@ -377,6 +406,8 @@ async function refresh(){
     }));
     $('status').dataset.week=board.week.number;
     const missing=await lookup(board);
+    teamState={};
+    for(const ev of board.events)for(const c of ev.competitions[0].competitors)teamState[c.team.abbreviation]=ev.status.type.state;
     render(players,games);
     $('status').textContent=`Week ${board.week.number}. Updated ${new Date().toLocaleTimeString()}. Refreshes every minute.`+(failed?` ${failed} game(s) failed to load, so totals may be low.`:'')+(missing?` Player teams missing for ${missing} NFL teams (${rosterProblem||'empty roster data'}).`:'');
   }catch(e){
@@ -391,7 +422,7 @@ function render(players,games){
   const teams=[];
   for(const [i,text] of [cfg.teamA,cfg.teamB].entries()){
   const [name=`Team ${i+1}`,...lines]=text.split('\n').map(l=>l.trim()).filter(Boolean);
-  const t={name:name.replace(/^#\s*/,''),rows:[],reserves:[],total:0,benchTotal:0};
+  const t={name:name.replace(/^#\s*/,''),rows:[],reserves:[],total:0,benchTotal:0,count:{pre:0,in:0,post:0,other:0}};
   teams.push(t);
   let bench=false;
   for(const line of lines){
@@ -418,12 +449,15 @@ function render(players,games){
     }else if(hits.length>1){
       note='Several players match. Add the NFL team in parentheses.';
     }else{
-      note=(team&&nextText[team])||(team?'Next game time unavailable':'No stats yet. Check the spelling or add the NFL team in parentheses.');
+      note=(team&&nextText[team])||(team?'Next game time unavailable':'No stats yet');
     }
-    if(bench)t.benchTotal+=points;else t.total+=points;
+    if(bench)t.benchTotal+=points;else{
+      t.total+=points;
+      t.count[teamState[team]||'other']++;
+    }
     const side=bench?' bench':'';
     const pos=bench?'BE':(cfg.slots.split(',')[t.rows.length]||'').trim();
-    (bench?t.reserves:t.rows).push(`<td class="pos${side}">${esc(pos)}</td><td class="who${side}"><b>${esc(name)}</b><span class="meta">${esc([team,info?.pos||(name==='DST'?'D/ST':'')].filter(Boolean).join(' · '))}</span>${rows}<small class="${hits.length?'':'upcoming'}">${esc(note)}</small></td><td class="score${side}">${points.toFixed(1)}</td>`);
+    (bench?t.reserves:t.rows).push(`<td class="pos${side}">${esc(pos)}</td><td class="who${side}"><b>${esc(name)}</b>${injuryFor(name,team,info)?` <span class="inj">${esc(injuryFor(name,team,info)[0].toUpperCase())}</span>`:''}<span class="meta">${esc([team,info?.pos||(name==='DST'?'D/ST':'')].filter(Boolean).join(' · '))}</span><small>${esc(note)}</small>${rows}</td><td class="score${side}">${points.toFixed(1)}</td>`);
   }
   }
   // One table for both teams, so matching players share a row and its height
@@ -437,11 +471,13 @@ function render(players,games){
   }).join('');
   const lead=(p,q)=>p.total>q.total?' lead':'';
   const bug=`<div class="bug"><div class="tm">${esc(x.name)}</div><div class="pts${lead(x,y)}">${x.total.toFixed(1)}</div><div class="mid"><span>Week ${esc($('status').dataset.week||cfg.week||'')}</span><span>vs</span></div><div class="pts${lead(y,x)}">${y.total.toFixed(1)}</div><div class="tm b">${esc(y.name)}</div></div>`;
+  const left=t=>`<div><span><b>${t.count.pre}</b> left</span><span><b>${t.count.in}</b> in progress</span><span><b>${t.count.post}</b> done</span>${t.count.other?`<span><b>${t.count.other}</b> bye/unknown</span>`:''}</div>`;
+  const progress=`<div class="progress">${left(x)}${left(y)}</div>`;
   const cols='<col style="width:4.4em"><col><col style="width:5.5em">';
   const cell=t=>`<td class="pos">BE</td><td>Bench total</td><td class="score">${t.benchTotal.toFixed(1)}</td>`;
   const reserves=pair('reserves');
   const benchRows=reserves?`<tr><th colspan="6"><button class="toggle" id="benchBtn" aria-expanded="${benchOpen}">${benchOpen?'▾ Hide':'▸ Show'} bench</button></th></tr>${benchOpen?reserves:`<tr>${cell(x)}${cell(y)}</tr>`}`:'';
-  $('board').innerHTML=`${bug}<section><table class="match"><colgroup>${cols}${cols}</colgroup>${pair('rows')}${benchRows}</table></section>`;
+  $('board').innerHTML=`${bug}${progress}<section><table class="match"><colgroup>${cols}${cols}</colgroup>${pair('rows')}${benchRows}</table></section>`;
   $('board').onclick=e=>{
     const id=e.target.dataset?.row;
     if(!id)return;
